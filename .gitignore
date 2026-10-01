@@ -3,10 +3,5 @@ __pycache__/
 *.pyc
 .env
 *.log
-.app.pid
-.app.port
-setup.sh.backup
-app.log
-ringkasan-log.txt
 app.log
 ringkasan-log.txt
