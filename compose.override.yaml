@@ -1,4 +1,3 @@
-# Penyesuaian khusus pengembangan lokal; digabung otomatis oleh Compose
 services:
   app:
     volumes:

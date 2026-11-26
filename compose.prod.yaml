@@ -1,4 +1,3 @@
-# Penyesuaian produksi; dipakai hanya bila disebut dengan -f
 services:
   app:
     restart: always

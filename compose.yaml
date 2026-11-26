@@ -1,17 +1,4 @@
-# Versi dengan pemeriksaan kesehatan: app baru jalan setelah redis benar-benar siap
 services:
-  # Alat opsional: hanya jalan bila profil "tools" diminta
-  redis-cli:
-    image: redis:${REDIS_TAG:-7-alpine}
-    profiles:
-      - tools
-    command: redis-cli -h redis ping
-    depends_on:
-      - redis
-    networks:
-      - sentra-net
-
-  # Aplikasi Flask Sentra
   app:
     build: .
     image: sentra:${APP_VERSION:-1.0.0}
@@ -20,12 +7,9 @@ services:
     environment:
       HOST: 0.0.0.0
       PORT: "5000"
-      BUILD_ID: compose-m07
-    # tunggu sampai healthcheck redis berhasil, bukan sekadar container menyala
     depends_on:
       redis:
         condition: service_healthy
-    # pemeriksaan: endpoint /health harus menjawab 200
     healthcheck:
       test:
         - CMD
@@ -42,10 +26,8 @@ services:
     networks:
       - sentra-net
 
-  # Penyimpanan data dengan volume agar data tidak hilang saat container dibuat ulang
   redis:
     image: redis:${REDIS_TAG:-7-alpine}
-    # pemeriksaan: redis-cli ping harus menjawab PONG
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -53,6 +35,16 @@ services:
       retries: 5
     volumes:
       - redis-data:/data
+    networks:
+      - sentra-net
+
+  redis-cli:
+    image: redis:${REDIS_TAG:-7-alpine}
+    profiles:
+      - tools
+    command: redis-cli -h redis ping
+    depends_on:
+      - redis
     networks:
       - sentra-net
 
