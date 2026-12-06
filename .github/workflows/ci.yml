@@ -114,3 +114,22 @@ jobs:
               print(f"| {f.split('/')[1]} | {s.get('tests')} | {s.get('failures')} | {s.get('errors')} |")
           PY
           } >> "$GITHUB_STEP_SUMMARY"
+
+  promote-staging:
+    needs: image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: staging
+    env:
+      REPO: docker.io/${{ vars.DOCKERHUB_USERNAME }}/sentra
+    steps:
+      - name: Login Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Promosikan image ke staging
+        run: |
+          SUMBER="$REPO:sha-${GITHUB_SHA::7}"
+          docker buildx imagetools create -t "$REPO:staging" "$SUMBER"
+          docker buildx imagetools inspect "$REPO:staging"
