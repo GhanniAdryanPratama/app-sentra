@@ -38,6 +38,14 @@ jobs:
       - name: Lint dan unit test
         run: ./ci.sh lint test
 
+      - name: Simpan laporan test
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: laporan-test-py${{ matrix.python-version }}
+          path: laporan-test.xml
+          retention-days: 7
+
   image:
     needs: lint-test
     runs-on: ubuntu-24.04
@@ -73,3 +81,36 @@ jobs:
             docker tag "$LOKAL" "$t"
             docker push "$t"
           done
+
+  ringkasan:
+    needs: [lint-test, image]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Unduh laporan test
+        uses: actions/download-artifact@v8
+        with:
+          pattern: laporan-test-*
+          path: laporan
+      - name: Tulis ringkasan
+        env:
+          HASIL_TEST: ${{ needs.lint-test.result }}
+          HASIL_IMAGE: ${{ needs.image.result }}
+        run: |
+          {
+            echo "## Ringkasan CI"
+            echo "| Job | Hasil |"
+            echo "|---|---|"
+            echo "| lint-test | $HASIL_TEST |"
+            echo "| image | $HASIL_IMAGE |"
+            echo
+            echo "| Laporan | Tes | Gagal | Error |"
+            echo "|---|---|---|---|"
+            python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          for f in sorted(glob.glob("laporan/*/laporan-test.xml")):
+              r = ET.parse(f).getroot()
+              s = r if r.tag == "testsuite" else r.find("testsuite")
+              print(f"| {f.split('/')[1]} | {s.get('tests')} | {s.get('failures')} | {s.get('errors')} |")
+          PY
+          } >> "$GITHUB_STEP_SUMMARY"
